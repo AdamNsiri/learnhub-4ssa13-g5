@@ -109,6 +109,23 @@ services:
     volumes:
       - marketplace-db-data:/var/lib/mysql
 
+  # MongoDB : base du microservice partagé (plans d'étude de structure variable)
+  coach-db:
+    image: mongo:7.0
+    container_name: learnhub-coach-db
+    restart: unless-stopped
+    mem_limit: 350m
+    networks: [learnhub-net]
+    command: ["mongod", "--wiredTigerCacheSizeGB", "0.25"]
+    volumes:
+      - coach-db-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
   rabbitmq:
     image: rabbitmq:3.13-management-alpine
     container_name: learnhub-rabbitmq
@@ -283,11 +300,12 @@ services:
 
   learning-journey-service-1:
     <<: *spring-service
-    image: dybala10/learnhub-learning-journey-service:1.0.0
+    image: dybala10/learnhub-learning-journey-service:1.1.0
     build: ./Backend/learning-journey-service
     container_name: learnhub-journey-1
     environment: &journey-env
-      <<: *spring-env
+      <<: [*spring-env, *keycloak-env]   # valide les jetons Keycloak
+      RABBITMQ_HOST: rabbitmq            # payment.completed, order.refunded, enrollment.completed
       EUREKA_INSTANCE_INSTANCEID: learning-journey-service:journey-1
       SPRING_DATASOURCE_URL: jdbc:mysql://journey-db:3306/learnhub_journey_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
       SPRING_DATASOURCE_USERNAME: root
@@ -297,12 +315,15 @@ services:
       - journey1-logs:/app/logs
     depends_on:
       journey-db: *healthy
+      rabbitmq: *healthy
+      keycloak: *healthy
       eureka1: *healthy
       eureka2: *healthy
 
   learning-journey-service-2:
     <<: *spring-service
-    image: dybala10/learnhub-learning-journey-service:1.0.0
+    image: dybala10/learnhub-learning-journey-service:1.1.0
+    build: ./Backend/learning-journey-service
     container_name: learnhub-journey-2
     environment:
       <<: *journey-env
@@ -310,6 +331,30 @@ services:
     volumes:
       - journey2-logs:/app/logs
     depends_on:
+      learning-journey-service-1: *healthy
+
+  # Microservice partagé, en Python (FastAPI) : appelle course-service et learning-journey, consomme RabbitMQ
+  ai-learning-coach-service:
+    image: dybala10/learnhub-ai-learning-coach-service:1.0.0
+    build: ./Backend/ai-learning-coach-service
+    container_name: learnhub-coach
+    restart: unless-stopped
+    mem_limit: 200m
+    networks: [learnhub-net]
+    environment:
+      <<: *keycloak-env
+      EUREKA_URL: http://eureka1:8761/eureka/,http://eureka2:8762/eureka/
+      MONGO_URL: mongodb://coach-db:27017
+      RABBITMQ_HOST: rabbitmq
+      TZ: Africa/Tunis
+    volumes:
+      - coach-logs:/app/logs
+    depends_on:
+      coach-db: *healthy
+      rabbitmq: *healthy
+      keycloak: *healthy
+      eureka1: *healthy
+      eureka2: *healthy
       learning-journey-service-1: *healthy
 
   # Le marketplace appelle course-service et learning-journey (OpenFeign via Eureka)
@@ -381,7 +426,7 @@ services:
   #  5. Front Angular (nginx) : /api/** est relayé à la Gateway, jamais aux microservices
   # ------------------------------------------------------------------
   frontend:
-    image: dybala10/learnhub-frontend:1.1.0
+    image: dybala10/learnhub-frontend:1.2.0
     build: ./Frontend/learnhub-client
     container_name: learnhub-frontend
     restart: unless-stopped
@@ -407,6 +452,8 @@ volumes:
   course-db-data:
   journey-db-data:
   marketplace-db-data:
+  coach-db-data:
+  coach-logs:
   rabbitmq-data:
   mailpit-data:
   keycloak-data:

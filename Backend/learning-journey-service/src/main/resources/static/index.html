@@ -86,6 +86,7 @@
           <option value="">Tous les statuts</option>
           <option>ACTIVE</option><option>COMPLETED</option><option>PAUSED</option>
         </select>
+        <button class="ghost" id="btnLogin">Se connecter</button>
         <button class="primary" id="btnNew">+ Inscrire un étudiant</button>
       </div>
     </div>
@@ -132,21 +133,34 @@
   </div>
 </div>
 
+<div class="modal open" id="login">
+  <div class="box">
+    <h3>Connexion Keycloak (compte administrateur)</h3>
+    <form id="loginForm">
+      <label>Utilisateur</label><input name="username" autocomplete="username" required>
+      <label>Mot de passe</label><input name="password" type="password" autocomplete="current-password" required>
+      <div class="btns"><button type="submit" class="primary">Se connecter</button></div>
+    </form>
+  </div>
+</div>
+
 <div id="toast"></div>
 
 <script>
 const API = '/api/enrollments';
 let data = [];
 let editingId = null;
+let token = null;   // gardé en mémoire seulement : perdu si on recharge la page
+const KEYCLOAK = 'http://localhost:8180/realms/learnhub/protocol/openid-connect/token';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 async function api(path = '', opt = {}) {
-  const r = await fetch(API + path, { headers: { 'Content-Type': 'application/json' }, ...opt });
+  const r = await fetch(API + path, { headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, ...opt });
   if (!r.ok) {
     let m = r.status + ' ' + r.statusText;
-    try { const j = await r.json(); if (j.error) m = r.status + ' — ' + j.error; } catch (_) {}
+    try { const j = await r.json(); if (j.message) m = r.status + ' — ' + j.message; } catch (_) {}
     throw new Error(m);
   }
   return r.status === 204 ? null : r.json();
@@ -211,6 +225,7 @@ function openModal(e) {
   f.reset();
   $('#mTitle').textContent = e ? `Modifier l'inscription #${e.id}` : 'Inscrire un étudiant';
   $('#btnSave').textContent = e ? 'Mettre à jour (PUT)' : 'Enregistrer (POST)';
+  f.status.disabled = !e;   // une nouvelle inscription est toujours ACTIVE
   f.studentId.readOnly = f.courseId.readOnly = !!e;
   if (e) {
     f.studentId.value = e.studentId; f.studentName.value = e.studentName || '';
@@ -253,12 +268,23 @@ $('#rows').addEventListener('click', async ev => {
   } catch (e) { toast(e.message, true); }
 });
 
+$('#loginForm').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const f = ev.target;
+  try {
+    const r = await fetch(KEYCLOAK, { method: 'POST', body: new URLSearchParams({
+      grant_type: 'password', client_id: 'learnhub-front', username: f.username.value, password: f.password.value }) });
+    if (!r.ok) throw new Error('Identifiants refusés par Keycloak');
+    token = (await r.json()).access_token;
+    f.reset(); $('#login').classList.remove('open'); load();
+  } catch (e) { toast(e.message === 'Failed to fetch' ? 'Keycloak injoignable (port 8180)' : e.message, true); }
+});
+$('#btnLogin').onclick = () => $('#login').classList.add('open');
 $('#btnNew').onclick = () => openModal(null);
 $('#btnCancel').onclick = closeModal;
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
 $('#search').addEventListener('input', render);
 $('#filter').addEventListener('change', render);
-load();
 </script>
 </body>
 </html>
