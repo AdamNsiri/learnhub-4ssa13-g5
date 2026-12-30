@@ -18,6 +18,9 @@ const asAdmin: CanActivateFn = async () => {
 export const routes: Routes = [
   { path: 'login', title: 'LearnHub — Connexion',
     loadComponent: () => import('./features/login/login.component').then(m => m.LoginComponent) },
+  // Publique : un recruteur vérifie un certificat sans compte
+  { path: 'verifier', title: 'LearnHub — Vérifier un certificat',
+    loadComponent: () => import('./features/evaluations/verifier.component').then(m => m.VerifierComponent) },
   { path: '', canActivateChild: [authGuard], children: [
     { path: '', title: 'LearnHub', loadComponent: () => import('./features/home/home.component').then(m => m.HomeComponent) },
     { path: 'catalogue', title: 'LearnHub — Catalogue',
@@ -26,6 +29,8 @@ export const routes: Routes = [
       loadComponent: () => import('./features/coach/coach.component').then(m => m.CoachComponent) },
     { path: 'parcours', title: 'LearnHub — Mon parcours',
       loadComponent: () => import('./features/parcours/parcours.component').then(m => m.ParcoursComponent) },
+    { path: 'evaluations', title: 'LearnHub — Évaluations',
+      loadComponent: () => import('./features/evaluations/evaluations.component').then(m => m.EvaluationsComponent) },
     { path: 'services', loadChildren: () => import('./features/interservices/interservices.routes').then(m => m.INTERSERVICES_ROUTES) },
     { path: 'load-balancing', title: 'LearnHub — Load balancing',
       loadComponent: () => import('./features/load-balancing/load-balancing.component').then(m => m.LoadBalancingComponent) },
