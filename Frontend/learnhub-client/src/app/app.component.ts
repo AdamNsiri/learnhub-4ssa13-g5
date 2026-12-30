@@ -64,6 +64,7 @@ export class AppComponent {
     { path: '/', label: 'Accueil' },
     { path: '/catalogue', label: 'Catalogue' },
     { path: '/parcours', label: 'Mon parcours' },
+    { path: '/coach', label: 'Mon coach' },
     { path: '/services', label: 'Inter-services' },
     { path: '/marketplace', label: 'Back office' },
     { path: '/load-balancing', label: 'Load balancing' }
