@@ -22,7 +22,7 @@
 | **Mohamed Aziz BEN MAMI** | **`learning-journey-service`** | Inscriptions, avancement pas à pas, complétion des leçons et objectifs | MySQL (`learnhub_journey_db`) |
 | **Adam NSIRI** | **`assessment-service`** | Quiz, banques de questions, calcul automatique des scores et diplômes certifiants | MySQL (`learnhub_assessment_db`) |
 | **Mootez SFAIHI** | **`community-service`** | Avis notés vérifiés (réservés aux inscrits), forums de discussion et badges | MongoDB (`learnhub_community_db`) |
-| **Adam NSIRI** | **`ai-learning-coach-service`** *(Avancé)* | *(Technologie avancée)* Plans d'étude personnalisés et tutorat conversationnel par IA | MongoDB (`learnhub_aicoach_db`) |
+| **Adam NSIRI** | **`ai-learning-coach-service`** *(Avancé)* | *(Technologie avancée : Python, FastAPI, partagé par le groupe)* Plans d'étude et cours conseillés | MongoDB (`learnhub_aicoach_db`) |
 | **Toute l'équipe** | **`identity-service`** *(Socle commun)* | Authentification sécurisée par jeton JWT, profils, permissions et rôles | MySQL (`learnhub_identity_db`) |
 
 ---
@@ -238,7 +238,7 @@ Chaque route utilise `lb://nom-du-service` : la Gateway demande l'adresse à Eur
 | learning-journey-service | `GET http://localhost:8080/api/students/{id}/enrollments` | route prête : le service doit devenir client Eureka |
 | assessment-service | `GET http://localhost:8080/api/quizzes/1` | route prête : le service doit devenir client Eureka |
 | community-service | `GET http://localhost:8080/api/courses/1/reviews` | route prête : le service doit devenir client Eureka |
-| ai-learning-coach-service | `GET http://localhost:8080/api/students/{id}/recommendations` | route prête : le service doit devenir client Eureka |
+| ai-learning-coach-service | `GET http://localhost:8080/api/students/{id}/recommendations` | service partagé en Python (FastAPI, MongoDB), client Eureka |
 
 Collection Postman : [Backend/api-gateway/postman/LearnHub-Gateway.postman_collection.json](Backend/api-gateway/postman/LearnHub-Gateway.postman_collection.json) (un dossier par étape : Eureka, un endpoint par microservice, load balancing, circuit breaker). Chaque responsable ajoute la capture Postman de son microservice une fois celui-ci enregistré dans Eureka (dépendance `spring-cloud-starter-netflix-eureka-client` + bloc `eureka:` du yml, voir [Backend/eureka-server/README.md](Backend/eureka-server/README.md)).
 
