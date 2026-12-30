@@ -38,6 +38,8 @@ public class SecurityConfig {
                         .pathMatchers("/actuator/**", "/fallback/**",
                                 "/v3/api-docs/**", "/docs/**", "/swagger-ui/**", "/swagger-ui.html", "/webjars/**")
                         .permitAll()
+                        // assessment-service : un recruteur vérifie un certificat sans compte
+                        .pathMatchers(HttpMethod.GET, "/api/certificates/verify/*").permitAll()
                         // marketplace-service : back office réservé à l'administrateur
                         .pathMatchers(HttpMethod.GET, "/api/orders", "/api/orders/stats",
                                 "/api/payments", "/api/invoices", "/api/library/students/**").hasRole("ADMIN")

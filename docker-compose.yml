@@ -109,6 +109,15 @@ services:
     volumes:
       - marketplace-db-data:/var/lib/mysql
 
+  assessment-db:
+    <<: *mysql
+    container_name: learnhub-assessment-db
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-learnhub}
+      MYSQL_DATABASE: learnhub_assessment_db
+    volumes:
+      - assessment-db-data:/var/lib/mysql
+
   # MongoDB : base du microservice partagé (plans d'étude de structure variable)
   coach-db:
     image: mongo:7.0
@@ -360,6 +369,29 @@ services:
       eureka2: *healthy
       learning-journey-service-1: *healthy
 
+  # Quiz et certificats : appelle learning-journey (inscription), publie certificate.issued sur RabbitMQ
+  assessment-service:
+    <<: *spring-service
+    image: learnhub-assessment-service:1.0.0
+    build: ./Backend/assessment-service
+    container_name: learnhub-assessment
+    environment:
+      <<: [*spring-env, *keycloak-env]
+      EUREKA_INSTANCE_INSTANCEID: assessment-service:assessment-1
+      DB_URL: jdbc:mysql://assessment-db:3306/learnhub_assessment_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&connectionTimeZone=UTC
+      DB_USER: root
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-learnhub}
+      RABBITMQ_HOST: rabbitmq
+      CERTIFICATE_SECRET: ${CERTIFICATE_SECRET:-cle-de-developpement-a-remplacer}
+    volumes:
+      - assessment-logs:/app/logs
+    depends_on:
+      assessment-db: *healthy
+      rabbitmq: *healthy
+      keycloak: *healthy
+      eureka1: *healthy
+      eureka2: *healthy
+
   # Le marketplace appelle course-service et learning-journey (OpenFeign via Eureka)
   # et échange avec RabbitMQ (course.published, expiration des commandes, e-mails de facture)
   marketplace-service-1:
@@ -455,6 +487,8 @@ volumes:
   course-db-data:
   journey-db-data:
   marketplace-db-data:
+  assessment-db-data:
+  assessment-logs:
   coach-db-data:
   coach-logs:
   rabbitmq-data:
