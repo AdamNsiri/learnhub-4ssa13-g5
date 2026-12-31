@@ -23,7 +23,7 @@
 | **Adam NSIRI** | **`assessment-service`** | Quiz, banques de questions, calcul automatique des scores et diplômes certifiants | MySQL (`learnhub_assessment_db`) |
 | **Mootez SFAIHI** | **`community-service`** | Avis notés vérifiés (réservés aux inscrits), forums de discussion et badges | MongoDB (`learnhub_community_db`) |
 | **Adam NSIRI** | **`ai-learning-coach-service`** *(Avancé)* | *(Technologie avancée : Python, FastAPI, partagé par le groupe)* Plans d'étude et cours conseillés | MongoDB (`learnhub_aicoach_db`) |
-| *(votre nom)* | **`live-session-service`** | Séances de cours en direct (visio), inscriptions limitées au nombre de places, rendez-vous de mentorat sans chevauchement | MySQL (`learnhub_live_session_db`) |
+| **Adam NSIRI** | **`live-session-service`** | Séances de cours en direct (visio), inscriptions limitées au nombre de places, rendez-vous de mentorat sans chevauchement | MySQL (`learnhub_live_session_db`) |
 | **Toute l'équipe** | **`identity-service`** *(Socle commun)* | Authentification sécurisée par jeton JWT, profils, permissions et rôles | MySQL (`learnhub_identity_db`) |
 
 ---
